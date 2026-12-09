@@ -1,0 +1,28 @@
+# docker compose up -d --build
+# First run: mkdir -p data && sudo chown 10001:10001 data     (the container runs as uid 10001)
+services:
+  didbaan:
+    build: .
+    # image: ghcr.io/eulercodes/didbaan-bot:latest     # use a published image instead of building
+    container_name: didbaan-bot
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATA_DIR: /data
+      GOOGLE_CREDENTIALS_FILE: /run/secrets/service_account.json
+    volumes:
+      - ./data:/data
+      - ./service_account.json:/run/secrets/service_account.json:ro
+    mem_limit: 300m
+    # cpus: "0.25"                                      # a quarter of a core, if your host is tight
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

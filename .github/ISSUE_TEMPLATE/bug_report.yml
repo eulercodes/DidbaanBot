@@ -1,0 +1,42 @@
+name: Bug report
+description: Something does not work or shows a wrong number
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Before pasting logs, remove tokens, keys, sheet ids and personal descriptions.**
+  - type: input
+    id: version
+    attributes:
+      label: Bot version
+      description: "`VERSION` in bot/config.py, or the first line of the log"
+      placeholder: "3.0.0"
+    validations: { required: true }
+  - type: dropdown
+    id: how
+    attributes:
+      label: How do you run it?
+      options: [systemd, Docker, "Directly (python bot.py)", Other]
+    validations: { required: true }
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+      placeholder: "3.12"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, what you got. A screenshot of the Telegram message helps.
+    validations: { required: true }
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log lines (redacted)
+      render: text
+  - type: textarea
+    id: sheet
+    attributes:
+      label: Sheet details
+      description: Did you change headers, rename tabs or edit the template structure? What does `/check` say?

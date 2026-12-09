@@ -1,0 +1,40 @@
+# Install: cp deploy/didbaan-bot.service /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now didbaan-bot
+# Assumes: code in /opt/didbaan-bot with a venv, settings in /etc/didbaan-bot/didbaan.env, user "didbaan" (see docs/DEPLOYMENT.md)
+[Unit]
+Description=DidbaanBot (Telegram budget bot)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=didbaan
+Group=didbaan
+WorkingDirectory=/opt/didbaan-bot/bot
+EnvironmentFile=/etc/didbaan-bot/didbaan.env
+Environment=HOME=/var/lib/didbaan-bot
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/didbaan-bot/venv/bin/python bot.py
+Restart=always
+RestartSec=5
+
+# state.json and the chart font cache live here (created and owned by systemd)
+StateDirectory=didbaan-bot
+
+# resource limits (a small server): uncomment the CPU line for a quarter of a core
+MemoryMax=300M
+#CPUQuota=25%
+
+# hardening
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+ReadWritePaths=/var/lib/didbaan-bot
+
+[Install]
+WantedBy=multi-user.target

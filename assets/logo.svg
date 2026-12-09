@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="DidbaanBot logo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1B2A4A"/><stop offset="1" stop-color="#2E5EAA"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F6D365"/><stop offset="1" stop-color="#E0A526"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- the eye: a lookout (didban) -->
+  <path d="M56 256 C120 150 392 150 456 256 C392 362 120 362 56 256 Z" fill="#0F1B33" stroke="#9DB8E8" stroke-width="12" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="84" fill="url(#gold)"/>
+  <!-- bars inside the pupil: the budget being watched -->
+  <rect x="214" y="268" width="24" height="40" rx="6" fill="#1B2A4A"/>
+  <rect x="244" y="240" width="24" height="68" rx="6" fill="#1B2A4A"/>
+  <rect x="274" y="214" width="24" height="94" rx="6" fill="#1B2A4A"/>
+  <!-- paper plane: Telegram -->
+  <path d="M392 120 L452 96 L430 168 L404 150 L388 168 L384 140 Z" fill="#FFFFFF" opacity=".92"/>
+</svg>

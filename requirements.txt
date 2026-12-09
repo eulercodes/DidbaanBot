@@ -1,0 +1,7 @@
+python-telegram-bot[job-queue]>=22.7,<23
+gspread>=6.0,<7
+jdatetime>=5.0
+python-dotenv>=1.0
+matplotlib>=3.7
+openpyxl>=3.1
+defusedxml>=0.7

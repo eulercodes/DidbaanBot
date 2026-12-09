@@ -1,0 +1,17 @@
+.git
+.github
+.env
+.env.*
+service_account*.json
+*credentials*.json
+data
+venv
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+tests
+docs
+assets
+template

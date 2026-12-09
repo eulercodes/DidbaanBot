@@ -1,0 +1,29 @@
+[project]
+name = "didbaan-bot"
+version = "3.0.0"
+description = "Telegram budget bot on top of a Google Sheet, with Jalali dates, forecasts and optional Gemini coaching."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Ehsan Asgharzadeh" }]
+
+[project.urls]
+Homepage = "https://github.com/eulercodes/DidbaanBot"
+Issues = "https://github.com/eulercodes/DidbaanBot/issues"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = ["data", "venv", ".venv"]
+
+[tool.ruff.lint]
+select = ["E9", "F", "I001"]      # syntax errors, pyflakes, import order
+ignore = []
+
+[tool.ruff.lint.isort]
+known-first-party = ["ai", "bot", "bulk", "charts", "config", "forecast", "helpdoc", "insights", "reports", "sheets",
+                     "smsparse", "util", "views", "demo"]
