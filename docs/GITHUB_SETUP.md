@@ -31,7 +31,7 @@ The `LICENSE` names Ehsan Asgharzadeh as copyright holder.
 `jalali` `persian` `self-hosted` `gemini` `matplotlib` `budgeting` `forecasting` `python`
 
 **Social preview:** Settings → General → *Social preview* → upload [`assets/social-preview.png`](../assets/social-preview.png)
-(1280 × 640). GitHub has no API for this one, so it is the only manual step.
+(1280 × 640; `assets/social-preview-blue.png` is a lighter alternative). GitHub has no API for this one, so it is the only manual step.
 
 ## 3. Automate the rest (optional)
 With the [GitHub CLI](https://cli.github.com) logged in (`gh auth login`):
