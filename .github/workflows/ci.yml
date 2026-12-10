@@ -55,11 +55,11 @@ jobs:
           context: .
           push: false
           load: true
-          tags: didbaan-bot:ci
+          tags: didbaanbot:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Smoke test the image
-        run: docker run --rm -e TELEGRAM_BOT_TOKEN=1:x didbaan-bot:ci python -c "import config, charts, sheets; print('DidbaanBot', config.VERSION)"
+        run: docker run --rm -e TELEGRAM_BOT_TOKEN=1:x didbaanbot:ci python -c "import config, charts, sheets; print('DidbaanBot', config.VERSION)"
 
   secrets:
     name: secret scan
