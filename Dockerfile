@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 FROM python:3.13-slim
 
-LABEL org.opencontainers.image.title="DidbaanBot" \
-      org.opencontainers.image.description="Telegram budget bot on top of a Google Sheet" \
+LABEL org.opencontainers.image.title="Didbaan" \
+      org.opencontainers.image.description="Private shared budgets for people, couples, families and businesses, in Telegram and Bale" \
       org.opencontainers.image.source="https://github.com/eulercodes/DidbaanBot" \
       org.opencontainers.image.licenses="MIT"
 
@@ -17,12 +17,12 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
-COPY bot/ ./bot/
+COPY didbaan/ ./didbaan/
 
-# unprivileged user; /data is the only place the bot writes (state.json and the chart font cache)
+# unprivileged user; /data holds the SQLite file (when no DATABASE_URL is set) and the chart font cache
 RUN useradd --system --uid 10001 --no-create-home didbaan && mkdir /data && chown didbaan /data
 USER didbaan
-WORKDIR /app/bot
 VOLUME /data
 
-CMD ["python", "bot.py"]
+# the schema is created / upgraded automatically at start
+CMD ["python", "-m", "didbaan"]

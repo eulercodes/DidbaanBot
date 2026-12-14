@@ -1,7 +1,7 @@
 [project]
 name = "didbaan-bot"
-version = "3.0.0"
-description = "Telegram budget bot on top of a Google Sheet, with Jalali dates, forecasts and optional Gemini coaching."
+version = "4.0.0"
+description = "Multi-user budget bot for Telegram and Bale on a real database (SQLite or PostgreSQL): private shared budgets for people, couples, families and businesses."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
@@ -14,6 +14,7 @@ Issues = "https://github.com/eulercodes/DidbaanBot/issues"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 filterwarnings = ["ignore::DeprecationWarning"]
+asyncio_mode = "auto"
 
 [tool.ruff]
 line-length = 120
@@ -25,5 +26,4 @@ select = ["E9", "F", "I001"]      # syntax errors, pyflakes, import order
 ignore = []
 
 [tool.ruff.lint.isort]
-known-first-party = ["ai", "bot", "bulk", "charts", "config", "forecast", "helpdoc", "insights", "reports", "sheets",
-                     "smsparse", "util", "views", "demo"]
+known-first-party = ["didbaan", "demo"]

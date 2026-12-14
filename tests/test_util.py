@@ -1,6 +1,6 @@
 import pytest
 
-import util
+from didbaan import util
 
 
 @pytest.mark.parametrize("text,expected", [("150k", 150000), ("1.5m", 1500000), ("12,000", 12000),

@@ -1,5 +1,4 @@
-import charts
-import forecast
+from didbaan import charts, forecast
 
 
 def is_png(b):

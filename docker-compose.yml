@@ -1,5 +1,7 @@
-# docker compose up -d --build
-# First run: mkdir -p data && sudo chown 10001:10001 data     (the container runs as uid 10001)
+# Quick start (SQLite, one container):          docker compose up -d --build
+# With PostgreSQL (several people, recommended): docker compose --profile postgres up -d --build
+#                                                and set DATABASE_URL=postgresql://didbaan:CHANGE_ME@db:5432/didbaan in .env
+# First run: mkdir -p data && sudo chown 10001:10001 data     (the bot runs as uid 10001)
 services:
   didbaan:
     build: .
@@ -9,10 +11,8 @@ services:
     env_file: .env
     environment:
       DATA_DIR: /data
-      GOOGLE_CREDENTIALS_FILE: /run/secrets/service_account.json
     volumes:
       - ./data:/data
-      - ./service_account.json:/run/secrets/service_account.json:ro
     mem_limit: 300m
     # cpus: "0.25"                                      # a quarter of a core, if your host is tight
     read_only: true
@@ -26,3 +26,20 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+
+  db:
+    profiles: ["postgres"]
+    image: postgres:17-alpine
+    container_name: didbaan-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: didbaan
+      POSTGRES_PASSWORD: CHANGE_ME           # use the same password in DATABASE_URL
+      POSTGRES_DB: didbaan
+    volumes:
+      - ./pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U didbaan"]
+      interval: 10s
+      timeout: 3s
+      retries: 5

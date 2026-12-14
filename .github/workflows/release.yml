@@ -1,7 +1,7 @@
 name: Release
 
-# Publish: git tag v3.0.0 && git push origin v3.0.0
-# Creates a GitHub Release (source zip + sheet template) and pushes a multi-arch image to ghcr.io.
+# Publish: git tag v4.0.0 && git push origin v4.0.0
+# Creates a GitHub Release (source zip) and pushes a multi-arch image to ghcr.io.
 on:
   push:
     tags: ["v*.*.*"]
@@ -20,16 +20,16 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt -r requirements-dev.txt
-      - name: Tag must match bot/config.py VERSION
+      - name: Tag must match didbaan/config.py VERSION
         run: |
           version=$(python - <<'PY'
           import re
-          print(re.search(r'VERSION = "([^"]+)"', open("bot/config.py").read()).group(1))
+          print(re.search(r'VERSION = "([^"]+)"', open("didbaan/config.py").read()).group(1))
           PY
           )
           test "v$version" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} != VERSION v$version"; exit 1; }
       - run: ruff check .
-      - run: python -m pytest -q
+      - run: python -m pytest -q          # SQLite; CI (ci.yml) also runs every test on PostgreSQL
 
   release:
     needs: verify
@@ -48,7 +48,6 @@ jobs:
           body_path: notes.md
           files: |
             DidbaanBot-${{ github.ref_name }}.zip
-            template/DidbaanBot_Template.xlsx
 
   image:
     needs: verify
@@ -65,7 +64,7 @@ jobs:
       - id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository_owner }}/didbaanbot
+          images: ghcr.io/${{ github.repository_owner }}/didbaan-bot
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}

@@ -11,7 +11,7 @@ cd DidbaanBot            # badges, clone URLs, image name and CODEOWNERS already
 git init -b main
 git add .
 git status                                  # read this list once: no .env, no *.json key, no data/
-git commit -m "Initial commit: DidbaanBot 3.0.0"
+git commit -m "DidbaanBot 4.0.0: shared budgets on a database"
 git remote add origin git@github.com:eulercodes/DidbaanBot.git
 git push -u origin main
 ```
@@ -22,12 +22,12 @@ The `LICENSE` names Ehsan Asgharzadeh as copyright holder.
 
 **Description** (Settings → General, or the gear next to *About*):
 
-> Telegram budget bot that uses your own Google Sheet as the database: log expenses in seconds, Jalali (Persian) calendar, debts & goals, dashboards, month-end forecasts and optional Gemini coaching. Self-hosted, tiny footprint.
+> Private shared budgets in Telegram and Bale for one person, a couple, a family or a business: SQLite or PostgreSQL, Jalali calendar, debts & goals, charts, forecasts and optional Gemini coaching. Self-hosted.
 
 **Website:** leave empty (or link the docs).
 
 **Topics:**
-`telegram-bot` `budget-tracker` `personal-finance` `expense-tracker` `google-sheets` `gspread` `python-telegram-bot`
+`telegram-bot` `bale-bot` `budget-tracker` `personal-finance` `expense-tracker` `family-budget` `multi-tenant` `postgresql` `sqlite` `sqlalchemy` `python-telegram-bot` `jalali`
 `jalali` `persian` `self-hosted` `gemini` `matplotlib` `budgeting` `forecasting` `python`
 
 **Social preview:** Settings → General → *Social preview* → upload [`assets/social-preview.png`](../assets/social-preview.png)
@@ -50,7 +50,7 @@ once, so the check names exist.
 |---|---|---|
 | `ci.yml` | every push and pull request | `ruff`, `pytest` on Python 3.10 / 3.12 / 3.13, a Docker build with a smoke test, a `gitleaks` secret scan |
 | `codeql.yml` | push, PR, weekly | GitHub's static security analysis for Python |
-| `release.yml` | a tag like `v3.0.0` | verifies the tag matches `VERSION`, runs lint and tests, creates a GitHub Release (source zip + sheet template, notes from `CHANGELOG.md`) and pushes a multi-arch image (`amd64`, `arm64`) to `ghcr.io/eulercodes/didbaan-bot` |
+| `release.yml` | a tag like `v4.0.0` | verifies the tag matches `VERSION`, runs lint and tests, creates a GitHub Release (source zip, notes from `CHANGELOG.md`) and pushes a multi-arch image (`amd64`, `arm64`) to `ghcr.io/eulercodes/didbaan-bot` |
 | Dependabot | weekly / monthly | update PRs for pip, GitHub Actions and the Docker base image |
 
 ## 5. Making a release

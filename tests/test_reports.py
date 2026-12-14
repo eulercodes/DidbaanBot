@@ -1,4 +1,4 @@
-import reports
+from didbaan import reports
 
 
 def test_month_summary_adds_up(snap):
@@ -19,13 +19,10 @@ def test_safe_to_spend_ignores_debt_and_savings_budgets(snap, today):
 
 
 def test_balance_carries_over(snap):
-    assert reports.balance_at(snap, "1405-09", opening=None) is None or reports.OPENING is not None
     total = sum(t["amount"] for t in snap["txs"])
-    reports.set_opening(12_000_000 - total)
-    try:
-        assert round(reports.balance_at(snap)) == 12_000_000
-        assert round(reports.month_summary(snap, "1405-09")["balance"]) == 12_000_000
-        earlier = reports.month_summary(snap, "1405-07")["balance"]
-        assert earlier != reports.month_summary(snap, "1405-09")["balance"]
-    finally:
-        reports.set_opening(None)
+    assert reports.balance_at(dict(snap, opening=None)) is None
+    held = dict(snap, opening=12_000_000 - total)
+    assert round(reports.balance_at(held)) == 12_000_000
+    assert round(reports.month_summary(held, "1405-09")["balance"]) == 12_000_000
+    earlier = reports.month_summary(held, "1405-07")["balance"]
+    assert earlier != reports.month_summary(held, "1405-09")["balance"]

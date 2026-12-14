@@ -3,8 +3,7 @@ import json
 
 import httpx
 
-import ai
-import config
+from didbaan import ai, config
 
 
 def run(models, handler, **kw):

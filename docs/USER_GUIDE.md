@@ -2,6 +2,24 @@
 
 Everything the bot does, in the order you meet it. The same text is available inside the bot with `/help`.
 
+## Your budget, and sharing it
+
+On your first `/start` you choose what to start: **Just me**, **Couple**, **Family** or **Business**, then a name and a currency
+label. That creates a *budget*: a private space with its own categories, entries, debts, goals and bills. Nobody else can see
+it unless you invite them.
+
+* **Invite someone**: *More > Budgets and sharing > Invite someone* (owners only; a personal budget must first be changed to a couple,
+  family or business budget). Pick a role, send the code. They open the bot and send `/join CODE`. A code works once and expires
+  in 7 days.
+* **Roles**: *owner* (everything, including members, settings and `/bulk`), *editor* (adds and changes entries and lists),
+  *viewer* (only looks; the menu hides the buttons that write). A budget always keeps at least one owner.
+* **In a shared budget** receipts say who added an entry, `/undo` takes back only *your* latest entry, and everybody gets their own
+  reminders (switch them under *My account*).
+* **More than one budget**: *Budgets and sharing > Switch budget* or `/new` for another one. Everything you do applies to the active one.
+* **Two chat apps**: `/link` connects Telegram and Bale (or the other way round) to the same account.
+* **Your data**: `/export` sends everything as `.xlsx` and `.json`. You can leave a budget, delete it (owners) or delete your account.
+* **AI helpers** are off until an owner switches them on (*Settings > AI helpers*); see [PRIVACY.md](PRIVACY.md).
+
 > Dates in the examples are Jalali (`1405-09-08`). Full dates in either calendar are always understood.
 
 ## Dates
@@ -19,7 +37,7 @@ A full date in either calendar is always understood: `2026-10-30` and `30/10/202
 Gregorian and converted. Short forms (`08`, `06-08`) are read as Jalali by default. To use the
 Gregorian calendar for them, tap the **Numbers: Jalali (switch)** button (it is remembered for
 next time) or start the entry with `g` (for example `g 10-30`); start with `j` to force Jalali.
-Persian digits work everywhere. The sheet always stores the Jalali date, and the confirm screen
+Persian digits work everywhere. Dates are stored as real calendar dates and always shown as Jalali, and the confirm screen
 shows "(from Gregorian ...)" when a conversion happened.
 
 ## Messages: buttons edit, commands send new
@@ -46,7 +64,7 @@ Persian text intact). The sum always covers every match, not just the page you a
 
 ## Look and feel
 
-Messages use Telegram's rich text, which needs no Premium account: bold and underlined headings,
+Messages use the chat app's rich text (Telegram; Bale gets a Markdown version), which needs no Premium account: bold and underlined headings,
 quote cards, collapsible quotes for long details, and code blocks set to the "diff" language so
 Telegram's highlighter colours money in green (`+`) and money out red (`-`). Buttons are coloured
 too: expense red, income green, Save green, Cancel and Delete red, key actions blue.
@@ -55,9 +73,9 @@ Custom emoji are not used (they need Premium or a Fragment username for the bot)
 
 ## Help inside the bot
 
-`/help` (or the **Help** button on the menu) opens a guide with ten short topics: starting out,
+`/help` (or the **Help** button on the menu) opens a guide with eleven short topics: starting out,
 adding entries, dates, debts/goals/bills, reports and charts, search and undo, budget and
-categories, reminders, all commands, and keeping the sheet healthy. Each topic page has
+categories, sharing and privacy, reminders and all commands. Each topic page has
 Previous / Next buttons and edits in place. Jump straight to one with `/help dates`,
 `/help undo`, `/help bills`, `/help charts` and so on. The guide is checked by a test that fails
 if any menu button or command is missing from it, so keep `helpdoc.py` updated when you add one.
@@ -77,19 +95,20 @@ for new people is `MESSAGE_WIDTH` in `.env`. Photos and files are not padded.
 
 ## Bulk update (`/bulk`)
 
-Updates a whole section of the sheet from an Excel file, for example when categories were renamed
-and every old entry has to follow. It is **only reachable by typing `/bulk`**: no menu, More or Help
+Updates a whole part of your budget from an Excel file, for example when categories were renamed
+and every old entry has to follow. It is for **owners** and **only reachable by typing `/bulk`**: no menu, More or Help
 button opens it (a test enforces this). `/bulk undo` takes the last one back.
 
-1. `/bulk`, then pick **Transactions, Categories, Budget Setup, Debt Tracker, Goals** or
-   **Dashboard bills**.
+1. `/bulk`, then pick **Transactions, Categories, Budget, Debts, Goals** or
+   **Bills**.
 2. Tap **Download current data (xlsx)**, edit it in Excel, and send the file back. The header row must
-   equal the sheet's header row exactly (same labels, same order; letter case and spaces do not
+   equal the table's header row exactly (same labels, same order; letter case and spaces do not
    matter). If not, the bot lists what is missing, unexpected or out of order. The header can be on
-   any of the first rows and the sheet can have any name when the workbook has only one.
+   any of the first rows and the sheet in the workbook can have any name when it holds only one. Files edited from a
+   version 3 Google Sheet work too.
 3. Choose the **key**: the columns that identify a row (green). Transactions default to
    Date + Description. Rows are found by those columns and every other input column is updated.
-   When a key appears the same number of times in the file and the sheet, the n-th is paired with
+   When a key appears the same number of times in the file and in the budget, the n-th is paired with
    the n-th in order; when the counts differ it is skipped as *ambiguous* (add Amount to the key).
    **Row position** matches by line number instead.
 4. Read the preview (matched, rows and cells to change, skipped rows, the first changes) or the
@@ -98,21 +117,18 @@ button opens it (a test enforces this). `/bulk undo` takes the last one back.
 What it guarantees:
 
 * Nothing is written until you tap Apply. Before writing, the current data is sent back as a backup
-  .xlsx (the same format, so it can be sent to `/bulk` again), and if the sheet changed after the
+  .xlsx (the same format, so it can be sent to `/bulk` again), the update is all-or-nothing (one database transaction), and if the data changed after the
   preview nothing is written.
-* Formula columns (Month, Type, the progress columns) are never written, and blank cells never
-  erase data. Rows whose Type was typed over the formula get the formula back when their category
-  changes.
+* Computed columns (Month, Type, the progress columns) are never written, and blank cells never
+  erase data. An entry's Type follows its category.
 * New values are checked: categories and sub-categories must exist (and as a pair for
   Transactions), numbers must be numbers, colours valid hex, types valid, dates valid (Gregorian
-  dates are converted to Jalali), due days 1 to 31, Paid? Yes or No, budgets keep the sheet's sign
+  dates are converted to Jalali), due days 1 to 31, Paid? Yes or No, budgets keep the sign
   convention. Only values the file actually changes are checked, so old rows with legacy
-  categories are left alone. Names that are not in Categories are refused unless you switch
+  categories are left alone. Names that are not in your category list are refused unless you switch
   **Unknown categories** on, which is meant for restoring a backup that holds old names.
-* Rows are never added or removed, so named ranges, charts and formulas cannot break. File rows
-  with no match are listed as skipped, never added.
+* Rows are never added or removed. File rows with no match are listed as skipped, never added.
 * **Undo this update** (or `/bulk undo`) restores every cell that still holds what the update wrote.
-  If a write fails part-way, the cells already written can still be undone.
 * Uploads are limited to 5 MB and 20,000 rows, must be `.xlsx`, `.txt`, `.csv` or `.tsv` (text needs the same header row; text with no header row is laid out by Gemini, max 12,000 characters, then checked like everything else), are read only for their stored
   values (a formula in the file is never run), are processed in memory and are not kept.
 
@@ -142,53 +158,30 @@ Each Gemini feature has its own daily cap (`INSIGHTS_MAX_CALLS_PER_DAY`, `SMS_MA
 `BULK_AI_MAX_CALLS_PER_DAY`, `FORECAST_MAX_CALLS_PER_DAY`). When a cap is reached, or Google reports no quota,
 the bot sends the built-in version and says why.
 
-## Where new rows go (and why formulas stay intact)
+## Where things are stored
 
-* **Transactions**: an entry is placed inside the block of its own date. If that day still has an
-  empty row, it is used. Otherwise a new row is inserted right after the last entry of that day.
-  A date that is missing is inserted in chronological position. The new row copies its
-  formatting and gets the Month and Type formulas for its own row. Because rows are inserted
-  *inside* the ranges, every named range, chart and formula grows with them.
-* **Undo / delete** clears only Category to Amount. Date, Month and Type are never touched.
-* **Debts and goals**: a new item is added as the last one, inserted inside the table so totals,
-  colour scales and charts include it.
-* **Bills**: uses the next free row of the Dashboard bills table and copies its formatting,
-  merged cells, Yes/No dropdown, status formula and conditional formats. When the table is full
-  it adds a row above the spacer.
-* **Sub-category**: inserted inside its category group with a new colour in the same hue family
-  as the group, written as text and as the cell fill.
-* **Category**: inserted just above "Other" in Categories (and its Top Categories list), Budget
-  Setup, the `_Calc` helper table and the Dashboard category table, in one atomic request.
-* After every structural change the bot runs the same check as `/check`: named ranges, totals,
-  chart ranges and formulas that spell out the Categories range must all cover every row, and
-  anything that did not grow is repaired.
-* Before writing, the bot checks the header labels of each sheet. If the layout was changed so
-  that it no longer matches, it refuses to write and tells you.
-
-## Editing the sheet yourself
-
-Safe and picked up automatically: any value or text in the tables (categories, sub-categories,
-debts, goals, budgets, bills, descriptions), adding rows inside the tables, changing colours.
-Buttons are rebuilt from the sheet every time you start an action.
-
-Not safe: moving or deleting header rows, reordering columns, or renaming sheets. The bot will
-stop with a message instead of writing in the wrong place.
+* **Entries** are rows of the database with a real date, in whatever order you add them; every screen sorts by date.
+  Undo and Delete remove the entry (it is kept out of every total). Undo also puts back the debt or goal balance it moved.
+* **Debts, goals, bills**: a new item is added at the end of its list and counts in totals and charts at once.
+* **Sub-category**: added inside its category with a new colour in the same hue family as the group.
+* **Category**: added just above "Other" with its first sub-category and its own budget row, in one step.
+* **Budgets**: one row per category; expense budgets are stored negative, income positive. The Debt row follows the minimum
+  payments of your unpaid debts until you type a fixed amount.
+* Everything a person records in one budget is invisible to every other budget.
 
 ## Daily and monthly jobs
 
-* **Midnight (00:00, in your `TIMEZONE`): the live menu card edits itself** to the new date and, in a new
+* **Midnight (00:00, in the budget's time zone): the live menu card edits itself** to the new date and, in a new
   month, the new month's numbers, so nobody has to press anything or send /menu. Only the latest menu
   message of each person is refreshed, and only while it still shows the menu; if you opened a question or
-  report in it, it is left alone. A retry runs at 00:01, and a catch-up runs 20 seconds after the bot starts,
-  so a restart or downtime never leaves a stale date.
-* Nightly: updates the Goals "today" anchor. On a new Jalali month it sets the Dashboard month
-  selector (`SelMonth`, Dashboard C5) to the new month and resets the bills' Paid? flags.
+  report in it, it is left alone. The scheduler runs every minute, so a restart or downtime never leaves a stale date.
+* On a new Jalali month the bills' Paid? flags are reset.
 * Reminder at `REMINDER_HOUR`: debts and unpaid bills due in 3 days, 1 day and today, overdue
   bills, and on Fridays a budget warning. On the 1st of a month it also sends last month's review.
 * Evening nudge at `NUDGE_HOUR` if nothing was logged today (-1 disables it).
 * Coaching (`insights.py`): a weekly review (`INSIGHTS_WEEKDAY`, Monday=0, default Friday) and a monthly review
   (the 1st) at `INSIGHTS_HOUR` (default 19, -1 disables), on demand with `/insights [week|month|all]`, switchable
-  per person with `/insights off|on`. It looks for what totals hide: vague or empty descriptions, many small
+  per person with `/insights off|on` or under *My account*. It looks for what totals hide: vague or empty descriptions, many small
   purchases worth batching, loans recorded as income or expenses, spending after income spikes, months ending
   below zero, saving consistency, and the gap between goals and savings. All numbers and savings levers are
   computed on the bot; Gemini only writes the advice.
@@ -197,17 +190,15 @@ stop with a message instead of writing in the wrong place.
   3+ times, never one-off descriptions or names; `full` also the entries of the period with descriptions.
   On a free key Google may use what it receives to improve its products, so choose `patterns` or `full` knowingly,
   remembering that descriptions can contain other people's names.
-  Set `GEMINI_API_KEY` (optional `GEMINI_MODELS`, tried in order; `INSIGHTS_LANGUAGE`;
-  `INSIGHTS_MAX_CALLS_PER_DAY`, default 6, a hard cap). Without a key, or when Gemini fails or is out of
+  The operator sets `GEMINI_API_KEY` and the owner switches AI helpers on for the budget. Without those, or when Gemini fails or is out of
   quota, a rule-based message built from the same findings is sent. Keep the key on a project with no Cloud
   Billing so it can never cost money.
 
 ## Known limitations
 
-* The structural operations were tested against a simulation of the Google Sheets behaviour, not
-  against your live sheet, so use the copy test in [SETUP.md](SETUP.md#6-test-on-a-copy-first).
-* Entries from the earlier test version of the bot may sit out of date order. `/checkorder` lists
-  them; move them by hand.
-* The Dashboard bills table sits in a fixed spot; its header labels are how the bot finds it.
+* The Bale adapter is experimental: it follows Bale's Telegram-like Bot API and is tested against a stand-in server only.
+* Dates are shown in the Jalali calendar. Gregorian dates are understood when you type them, but there is no Gregorian display mode yet.
+* The bot works in private chats only (groups are ignored on purpose, so budgets are not exposed to a group).
 * Colours inside code blocks come from Telegram's own highlighter, so they can vary between apps.
-* New categories are expense categories. Income, Debt and Savings categories are fixed.
+* New categories are expense categories. Income, Debt and Savings categories come with the budget.
+* A bulk-update upload and preview live in memory, so a restart in the middle of one means starting `/bulk` again.

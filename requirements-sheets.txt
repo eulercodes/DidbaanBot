@@ -1,0 +1,2 @@
+# Only for `python -m didbaan import-sheet --google ...` (moving an old live Google Sheet into the database)
+gspread>=6.2.1,<7

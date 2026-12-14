@@ -1,7 +1,42 @@
 # Changelog
 
 All notable changes. Format based on [Keep a Changelog](https://keepachangelog.com/); versions follow
-[Semantic Versioning](https://semver.org/). The version is `VERSION` in `bot/config.py`.
+[Semantic Versioning](https://semver.org/). The version is `VERSION` in `didbaan/config.py`.
+
+## [4.0.0] - 2026-12-11
+
+Didbaan leaves Google Sheets: the data lives in a database, anybody can sign up through the bot and get a private budget,
+budgets can be shared, and the bot no longer depends on Telegram. **Read [docs/MIGRATION.md](docs/MIGRATION.md) before updating;
+your old sheet is imported with one command and is never modified.**
+
+### Added
+- **A real database**: SQLite (default, zero setup) or PostgreSQL (`DATABASE_URL`), with Alembic migrations that run at start.
+  No Google API, quota or service account is needed any more.
+- **Sign-up through the bot** with budget kinds *Just me*, *Couple*, *Family* and *Business* (each with its own starting
+  categories and member limit). `SIGNUP_MODE` is `open`, `invite` or `closed`.
+- **Private budgets that can be shared**: invite codes (hashed, expiring, single use), roles *owner / editor / viewer*, members,
+  switching between budgets, leaving, deleting, `/new`, `/join`, `/budgets`, `/account`, `/export`. Receipts show who added an
+  entry in a shared budget.
+- **Platform independence**: the core (`didbaan/engine`) knows no chat app; adapters for **Telegram**, **Bale** (experimental),
+  an in-memory chat used by the tests, and a terminal (`python -m didbaan console`). `/link` connects one person's Telegram and
+  Bale accounts.
+- Per-budget time zones and currency labels, per-person reminder switches, a global daily AI cap, rate limiting, `/admin` counts.
+- `python -m didbaan` commands: `run`, `console`, `db`, `import-sheet` (xlsx or live Google Sheet, with `--dry-run`), `doctor`.
+- 300+ tests, run on SQLite and PostgreSQL in CI: roles and isolation (including forged buttons), invites, linking, jobs, bulk
+  update, the importer, migrations, both chat adapters.
+
+### Changed
+- **AI helpers are off for every budget until an owner switches them on**, even when `GEMINI_API_KEY` is set.
+- `/undo` takes back *your* latest entry. `/bulk` is for owners, and an update is one all-or-nothing transaction.
+- Entries are stored with real dates and a debt or goal balance moves in the same transaction as its entry.
+- Modules moved into the `didbaan/` package; run with `python -m didbaan` (not `python bot.py`).
+- Docker image, compose file (with an optional PostgreSQL service), systemd unit and CI updated; the CI runs every database test on
+  PostgreSQL too.
+
+### Removed
+- Google Sheets storage, the sheet template, and the commands that repaired it: `/setup`, `/checkorder`, `/fixtypes`
+  (`/check` now looks for entries whose category disappeared). The v3 template is kept as a test fixture.
+- `SHEET_ID` and `GOOGLE_CREDENTIALS_FILE` (only the one-time import reads a sheet).
 
 ## [3.0.0] - 2026-12-08
 

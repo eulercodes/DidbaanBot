@@ -1,55 +1,97 @@
 # Architecture
 
+Didbaan 4 is built in three layers. The middle one never learns which chat app it is talking to, and the outer ones never
+learn what a budget is.
+
 ```mermaid
-flowchart LR
-    U[You in Telegram] <-->|long polling| B[bot.py]
-    B --> S[sheets.py]
-    S <-->|Sheets API| G[(Google Sheet)]
-    B --> R[reports.py / forecast.py / insights.py]
-    R --> V[views.py: Telegram HTML]
-    R --> C[charts.py]
-    C -->|JSON job, PNG back| W[[short-lived matplotlib process]]
-    B --> A[ai.py]
-    A -.->|optional| Gm[Gemini API]
-    B --> D[(DATA_DIR/state.json)]
+flowchart TB
+    subgraph Adapters["didbaan/adapters  (one per chat app)"]
+        TG[telegram.py]
+        BL[bale.py - experimental]
+        ME[memory.py / console.py - tests and terminal]
+    end
+    subgraph Engine["didbaan/engine  (platform neutral)"]
+        RT[router.py] --> SC[screens, flows, workspaces, bulk, AI screens]
+        JB[jobs.py scheduler]
+    end
+    subgraph Core["data and rules"]
+        ST[store.py WorkspaceStore] 
+        AC[accounts.py users, memberships, invites]
+        RP[reports / forecast / insights / charts / views]
+    end
+    DB[(SQLite or PostgreSQL)]
+    TG & BL & ME -->|Incoming| Engine
+    Engine -->|actions: Show, Send, Photo ...| TG & BL & ME
+    SC --> ST & AC & RP
+    JB --> ST & AC
+    ST & AC --> DB
+    SC -.->|only if an owner switched AI on| GM[Gemini]
 ```
 
-## Modules (`bot/`)
+## Ports and adapters
 
-| File | Responsibility |
+An **adapter** turns what a chat app sends into an `Incoming` (text, command, button tap, file) and calls
+`Engine.handle`. The engine answers with a list of **actions** (`Show`, `Send`, `Photo`, `Document`, `DeleteSource`,
+`Strip`, `RefreshMenu` ...) which the adapter carries out. Nothing else crosses the line (`engine/types.py`).
+
+* Text is written once, in a tiny HTML dialect (`b i u code pre blockquote`). Telegram gets it as is, Bale as Markdown,
+  other adapters as plain text (`adapters/render.py`).
+* The **panel** (one message that is edited as you tap through screens) and the live menu card are handled once, in
+  `adapters/base.py`; where they are is remembered in the person's `identities.meta`, so it survives a restart.
+* A platform describes itself with `Caps` (markup, buttons, width ruler, size limits). The engine only asks the ruler flag.
+* Adding another chat app means writing the dozen small primitives of `PanelAdapter` (`_send`, `_edit`, `_delete`, ...) plus the
+  update loop. `memory.py` is the smallest complete example and is what the tests use.
+
+## Multi-tenancy
+
+| Table | Meaning |
 |---|---|
-| `bot.py` | Telegram handlers, conversation flows, scheduled jobs. The only module that talks to Telegram. |
-| `sheets.py` | Every read and write of the sheet: snapshot, placing rows by date, inserting categories/debts/bills, `/check` repair. Verifies header labels before writing. |
-| `reports.py` | Pure maths on a *snapshot*: month summary, budget usage, safe-to-spend, balance. |
-| `forecast.py` | Month-end projection, outlook, category and goal forecasts, weekday pattern (pure, about 20 ms). |
-| `insights.py` | Finds what totals hide (vague descriptions, loans logged as income, …) and builds the weekly/monthly review. Gemini only phrases it. |
-| `views.py` | Telegram HTML messages. |
-| `charts.py` | Chart drawing. Runs matplotlib in a child process and caches the last four pictures. |
-| `ai.py` | The one Gemini client: model fallback, timeouts, daily caps, reason codes. |
-| `bulk.py`, `smsparse.py` | `/bulk` file/paste updates and bank-SMS reading. |
-| `helpdoc.py` | The in-bot `/help` text. |
-| `util.py`, `config.py` | Parsing, Jalali dates, colours; environment settings. |
+| `users` | a person; settings (width, reminder switches); the budget they are working in |
+| `identities` | one chat account on one platform, `(platform, external_id)` unique; one person can have several |
+| `workspaces` | a **budget**: the unit of privacy; kind (personal, couple, family, business), currency, time zone |
+| `memberships` | `(user, workspace, role)`; roles `viewer < editor < owner`; a budget keeps at least one owner |
+| `invites`, `link_codes` | short random codes, stored as SHA-256 hashes, with expiry and use counts |
+| `categories`, `budgets`, `debts`, `goals`, `bills`, `transactions` | the money data, every row carries `workspace_id` |
+| `sessions` | where a person is in a form (JSON), so any process can serve the next message |
+| `kv`, `audit_events` | rate-limit marks and global counters; who changed members or settings (no amounts) |
 
-## Design decisions
+The privacy rule is one sentence: **budget data is only reached through `WorkspaceStore(db, workspace_id)`**, which adds the
+workspace id to every query and refuses ids of other workspaces' rows (`tests/test_store.py::test_workspaces_are_isolated`).
+Which workspace a person may use comes from their membership (`Accounts.current`), and the engine checks the role before
+every write: `Ctx.need("editor" | "owner")`, also for buttons that are not on screen (`tests/test_sharing.py`).
 
-* **The sheet is the database.** There is no other store of money data, so you can always open, audit, or fix it by hand.
-* **A snapshot, then pure functions.** `Sheet.snapshot()` reads once; reports/forecasts/views take that dict, which makes
-  them fast and testable without Google (see `tests/demo.py`).
-* **Charts in a child process.** matplotlib is large. Drawing in a short-lived process keeps the bot at a few tens of MB
-  at rest and lets the OS reclaim everything afterwards. The job is JSON in, PNG out; identical jobs return the cached
-  picture. The child runs at a lower priority and without `pyplot`.
-* **Structural changes keep formulas intact.** New rows are inserted *inside* ranges so named ranges, totals, colour
-  scales and charts grow with them; afterwards the same check as `/check` runs.
-* **Numbers are computed locally; Gemini only writes prose.** Every figure in a review comes from the bot.
-* **Fail soft.** Without a Gemini key, or when Gemini errors, rule-based text is used.
+## Stateless handlers
 
-## State
+`Engine.handle` loads the person's session from the database, handles one event, saves the session. Forms keep tuples, sets
+and `Counter`s (`engine/codec.py` writes them with tags), so nothing is lost between steps and a restart in the middle of
+a form is harmless (`test_flow_survives_a_restart_of_the_bot`). Only a bulk-update upload (megabytes) stays in memory.
+A per-person lock keeps two quick messages from racing.
 
-`DATA_DIR/state.json`: per-person preferences (message width, calendar for short dates, insight switches), the opening
-balance set by `/balance`, daily AI call counters, undo records and reminder bookkeeping. Safe to delete (you lose those
-settings, not money data).
+## Jobs
+
+`jobs.Scheduler.tick()` runs once a minute. For each budget it uses the budget's own time zone, claims a job by writing
+the date into the budget's state (so a restart or second process never sends it twice), and sends through
+the recipients' most recently used chat. Reminders, the evening nudge, scheduled reviews, the month roll-over (bills' Paid flags),
+the midnight refresh of the live menu, and notices for other people (somebody joined, a budget was deleted).
+
+## Data and numbers
+
+* Money is signed: income positive, everything else negative (as in the old sheet). Dates are real dates, shown as Jalali.
+* `WorkspaceStore.snapshot()` reads once and hands out plain dicts; `reports.py`, `forecast.py`, `insights.py`, `charts.py` and
+  `views.py` are pure functions of that snapshot, so they are fast and need no database in tests.
+* A multi-step change (an entry plus the debt balance it moves) is one transaction; a bulk update is one transaction.
+* Charts are drawn by a short-lived child process (`python -m didbaan.charts`), JSON in, PNG out, cached; matplotlib never
+  stays in the bot's memory.
+* Gemini only writes prose from numbers the bot computed, only for budgets whose owner opted in, with per-budget daily caps
+  and one global daily cap.
+
+## Schema changes
+
+Alembic migrations live in `didbaan/migrations/versions` and run automatically at start (`Database.upgrade`).
+`tests/test_migrations.py` compares the migrated schema with the models on SQLite and PostgreSQL, so they cannot drift.
 
 ## Testing
 
-`pytest` runs against a demo snapshot generated from the template (`tests/demo.py`), a mocked Gemini transport and a real
-matplotlib render. Nothing talks to Telegram or Google.
+`pytest` needs no network. The default run uses SQLite; with `TEST_DATABASE_URL` every database test runs on PostgreSQL too
+(CI does both). `tests/chat.py` plus `adapters/memory.py` let a test play several people at once. Telegram and Bale are
+tested against stand-ins for their HTTP APIs.

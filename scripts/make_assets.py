@@ -59,22 +59,26 @@ def panel(x, y, w, h, img_uri, img_w, img_h, scale_w, r=24):
 
 
 def chat_card(x, y):
+    """A chat bubble pair: somebody joins a shared budget with an invite code."""
     w, h = 340, 268
-    rows = [("+", "Income", "40,000,000", "#4ADE80"), ("-", "Expenses", "13,587,000", "#F87171"), (" ", "Debt payments", "2,500,000", "#B6C2D9"),
-            (" ", "Savings", "3,000,000", "#B6C2D9"), ("+", "Net", "20,913,000", "#4ADE80")]
     t = [shadow(x, y, w, h, 20, spread=12, step=2, opacity=0.035),
          f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="20" fill="#16202E"/>',
          f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="20" fill="none" stroke="#fff" stroke-opacity=".10" stroke-width="2"/>',
-         # your message
-         f'<rect x="{x + w - 118}" y="{y + 18}" width="98" height="34" rx="17" fill="#2B6BDC"/>',
-         f'<text x="{x + w - 69}" y="{y + 41}" text-anchor="middle" font-family="{SANS}" font-size="17" font-weight="600" fill="#fff">/summary</text>',
-         # the bot's reply
+         f'<rect x="{x + w - 188}" y="{y + 18}" width="168" height="34" rx="17" fill="#2B6BDC"/>',
+         f'<text x="{x + w - 104}" y="{y + 41}" text-anchor="middle" font-family="{MONO}" font-size="16" font-weight="600" fill="#fff">/join K7M2-QX4D</text>',
          f'<rect x="{x + 18}" y="{y + 66}" width="{w - 36}" height="{h - 84}" rx="16" fill="#202D3F"/>',
-         f'<text x="{x + 34}" y="{y + 96}" font-family="{SANS}" font-size="17" font-weight="700" fill="#fff">Month 1405-09</text>']
-    for i, (sign, name, val, col) in enumerate(rows):
-        yy = y + 128 + i * 28
-        t.append(f'<text x="{x + 34}" y="{yy}" font-family="{MONO}" font-size="15" fill="{col}" xml:space="preserve">{sign} {name}</text>')
-        t.append(f'<text x="{x + w - 34}" y="{yy}" text-anchor="end" font-family="{MONO}" font-size="15" fill="{col}">{val}</text>')
+         f'<text x="{x + 34}" y="{y + 96}" font-family="{SANS}" font-size="17" font-weight="700" fill="#fff">You joined Our budget</text>',
+         f'<text x="{x + 34}" y="{y + 124}" font-family="{SANS}" font-size="15" fill="#B6C2D9">couple budget · you are an editor</text>']
+    people = [("Ada", "owner", "#F2A93B"), ("Bita", "editor", "#4ADE80")]
+    for i, (name, role, col) in enumerate(people):
+        yy = y + 160 + i * 30
+        t.append(f'<circle cx="{x + 42}" cy="{yy - 5}" r="10" fill="{col}"/>')
+        t.append(f'<text x="{x + 62}" y="{yy}" font-family="{SANS}" font-size="16" fill="#fff">{name}</text>')
+        t.append(f'<text x="{x + w - 34}" y="{yy}" text-anchor="end" font-family="{MONO}" font-size="14" fill="#8E9BB8">{role}</text>')
+    t.append(f'<rect x="{x + 34}" y="{y + h - 52}" width="130" height="30" rx="15" fill="#E5484D"/>')
+    t.append(f'<text x="{x + 99}" y="{y + h - 32}" text-anchor="middle" font-family="{SANS}" font-size="14" font-weight="600" fill="#fff">Add expense</text>')
+    t.append(f'<rect x="{x + 174}" y="{y + h - 52}" width="130" height="30" rx="15" fill="#30A46C"/>')
+    t.append(f'<text x="{x + 239}" y="{y + h - 32}" text-anchor="middle" font-family="{SANS}" font-size="14" font-weight="600" fill="#fff">Add income</text>')
     return "".join(t)
 
 
@@ -89,10 +93,10 @@ def social(variant, uri, size):
 {DEFS}<rect width="{W}" height="{H}" fill="url(#{bg})"/>{glow}
 {LOGO.format(x=68, y=104, s=0.215, tile="tile" if dark else "tiledark")}
 <text x="64" y="304" font-family="{SANS}" font-size="86" font-weight="800" fill="#fff" letter-spacing="-2">DidbaanBot</text>
-<text x="66" y="366" font-family="{SANS}" font-size="33" font-weight="500" fill="{soft}">Your budget, watched</text>
-<text x="66" y="408" font-family="{SANS}" font-size="33" font-weight="500" fill="{soft}">from Telegram</text>
-<text x="66" y="468" font-family="{SANS}" font-size="20" fill="{muted}">Jalali calendar · Google Sheets ·</text>
-<text x="66" y="498" font-family="{SANS}" font-size="20" fill="{muted}">Forecasts · optional Gemini coaching</text>
+<text x="66" y="366" font-family="{SANS}" font-size="33" font-weight="500" fill="{soft}">Private budgets, shared</text>
+<text x="66" y="408" font-family="{SANS}" font-size="33" font-weight="500" fill="{soft}">in Telegram and Bale</text>
+<text x="66" y="468" font-family="{SANS}" font-size="20" fill="{muted}">You · couples · families · businesses ·</text>
+<text x="66" y="498" font-family="{SANS}" font-size="20" fill="{muted}">SQLite or PostgreSQL · Jalali · forecasts</text>
 {panel(660, 92, 700, 620, uri, size[0], size[1], 930)}
 {chat_card(560, 340)}
 </svg>"""
@@ -104,8 +108,8 @@ def banner(uri, size):
 {DEFS}<rect width="{W}" height="{H}" fill="url(#bgdark)"/><circle cx="1000" cy="170" r="330" fill="url(#glow)"/>
 {LOGO.format(x=60, y=62, s=0.17, tile="tile")}
 <text x="166" y="124" font-family="{SANS}" font-size="62" font-weight="800" fill="#fff" letter-spacing="-1.5">DidbaanBot</text>
-<text x="62" y="196" font-family="{SANS}" font-size="30" font-weight="500" fill="#C9D5EE">Your budget, watched from Telegram.</text>
-<text x="62" y="240" font-family="{SANS}" font-size="19" fill="#8E9BB8">Jalali calendar · Google Sheets · Forecasts · Gemini coaching</text>
+<text x="62" y="196" font-family="{SANS}" font-size="30" font-weight="500" fill="#C9D5EE">Private budgets, shared in Telegram and Bale.</text>
+<text x="62" y="240" font-family="{SANS}" font-size="19" fill="#8E9BB8">You · couples · families · businesses · Jalali calendar</text>
 {panel(780, 40, 560, 330, uri, size[0], size[1], 760, r=20)}
 </svg>"""
 
@@ -115,8 +119,10 @@ def render(svg, name, w, h):
 
 
 uri, size = b64(A / "screenshots" / "dashboard.png", width=1000)
-render(social("dark", uri, size), "social-preview.png", 1280, 640)
-render(social("blue", uri, size), "social-preview-blue.png", 1280, 640)
-render(banner(uri, size), "banner.png", 1280, 320)
+for name, svg, w, h in [("social-preview", social("dark", uri, size), 1280, 640),
+                        ("social-preview-blue", social("blue", uri, size), 1280, 640), ("banner", banner(uri, size), 1280, 320)]:
+    render(svg, f"{name}.png", w, h)
+    if name != "social-preview-blue":
+        (A / f"{name}.svg").write_text(svg, encoding="utf-8")
 cairosvg.svg2png(url=str(A / "logo.svg"), write_to=str(A / "logo.png"), output_width=512, output_height=512)
 print("rendered:", ", ".join(p.name for p in sorted(A.glob("*.png"))))

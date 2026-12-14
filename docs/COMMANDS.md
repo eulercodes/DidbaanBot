@@ -1,27 +1,34 @@
 # Commands
 
-| Command | What it does |
-|---|---|
-| `/start` or `/menu` | Open the menu. The live menu card refreshes itself at midnight. |
-| `/summary [1405-07]` | This month's numbers (income, expenses, debt, savings, net, balance, budget used). |
-| `/dashboard [1405-07]` | Dashboard charts. |
-| `/debts` | Debts and goals with progress. |
-| `/history` | All entries, newest first, 10 per page. |
-| `/find word [1405-07]` | Search entries, e.g. `/find coffee 1405-07`. |
-| `/undo` | Take back the last entry (also restores a debt or goal balance it changed). |
-| `/cancel` | Stop the current step-by-step entry. |
-| `/balance [amount]` | Show or set the total you hold now so the Balance line carries over. `/balance 12m`. |
-| `/forecast [kind]` | Forecast charts. `/forecast notes` adds a Gemini-written read. |
-| `/insights [week\|month\|all\|off\|on\|privacy]` | Coaching reviews. |
-| `/bulk` | Update a part of the sheet from an `.xlsx`/`.txt`/`.csv` file or pasted rows. |
-| `/sms` | How to add an entry from a bank message (just forward or paste it). |
-| `/width` | Tune the same-width message ruler to your screen. |
-| `/help [topic]` | The guide. Topics: start, entries, dates, money, reports, find, budget, bulk, auto, commands, care. |
-| `/check` | Verify named ranges, totals, chart ranges, budget names; offers **Repair now**. |
-| `/checkorder` | List rows whose date is earlier than the row above. |
-| `/fixtypes` | Restore the Type formula where it was typed over. |
-| `/setup` | One-time sheet setup (run once). |
-| `/whoami` | Show your Telegram id (works before you are allowed). |
+Everything is also reachable from the buttons; commands are shortcuts. A typed command always answers in a new message.
+Role needed: **V** viewer and up, **E** editor and up, **O** owner.
 
-Amounts accept `150000`, `150k`, `1.5m`, `1,500,000` and Persian digits. Dates: see the
-[User guide](USER_GUIDE.md#dates).
+| Command | Role | What it does |
+|---|---|---|
+| `/start`, `/menu` | | Open the menu. New people are offered to start or join a budget. `/start CODE` joins with an invite code. |
+| `/summary [1405-07]` | V | The month's numbers. |
+| `/dashboard [1405-07]` | V | Charts for a month, with buttons for each chart. |
+| `/debts` | V | Debts and goals with progress. |
+| `/history` | V | All entries, newest first, 10 per page (E and up can delete). |
+| `/find words [1405-07]` | V | Search entries; sum up, sort, export CSV. |
+| `/insights [week\|month\|all\|privacy\|on\|off]` | V | Coaching reviews. `on`/`off` switch the scheduled ones for you. |
+| `/forecast [month\|months\|cats\|goals\|weekday\|debts\|notes]` | V | Forecast charts, or the written notes. |
+| `/undo` | E | Take back **your own** latest entry. |
+| `/balance [amount]` | V / E | Show the balance; with an amount (E) tell the bot what you have in total. |
+| `/sms [text]` | E | Add an entry from a bank message. A pasted message works without the command. |
+| `/bulk`, `/bulk undo` | O | Update a part of the budget from a file or pasted rows. Typed only, no button. |
+| `/export` | V | Everything in the budget as `.xlsx` and `.json`. |
+| `/check` | V | Looks for entries without a category and similar problems. Changes nothing. |
+| `/budgets` | V | Your budgets: members, invitations, settings, switching, leaving. |
+| `/new` | | Start another budget. |
+| `/join CODE` | | Join a budget with an invite code. |
+| `/link` | | Use your account on a second chat app (see below). |
+| `/account` | | Reminders, evening nudge, scheduled reviews, your name, linked apps, delete account. |
+| `/width [n]` | | Telegram only: make every message the same width. |
+| `/cancel` | | Stop what you are doing. |
+| `/help [topic]` | | The in-bot guide. |
+| `/whoami` | | Your id on this chat app (for `ALLOWED_USER_IDS`). |
+| `/admin` | operator | Usage counts. Only for ids in `ADMIN_USER_IDS`; never shows budget data. |
+
+**Linking a second app.** On the first app send `/link`; it shows `/link CODE`. Open the bot on the other app (it must be new
+to the bot, with no budget of its own yet) and send that command. Both chats then show the same budgets.

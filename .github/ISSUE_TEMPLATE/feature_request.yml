@@ -21,6 +21,6 @@ body:
     attributes:
       label: Does it touch
       options:
-        - label: The Google Sheet template (headers, named ranges, formulas)
-        - label: Telegram messages / commands
+        - label: The database schema or the importer from the old Google Sheet
+        - label: Chat messages / commands (Telegram, Bale)
         - label: Gemini / privacy

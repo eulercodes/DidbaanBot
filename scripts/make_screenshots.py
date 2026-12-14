@@ -5,14 +5,13 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT / "bot"), str(ROOT / "tests")]
+sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 os.environ.setdefault("DATA_DIR", tempfile.mkdtemp(prefix="didbaan-shots-"))
 
 import jdatetime  # noqa: E402
 
-import charts  # noqa: E402
 import demo  # noqa: E402
-import forecast  # noqa: E402
+from didbaan import charts, forecast  # noqa: E402
 
 out = ROOT / "assets" / "screenshots"
 out.mkdir(parents=True, exist_ok=True)

@@ -1,6 +1,6 @@
 import time
 
-import forecast
+from didbaan import forecast
 
 
 def test_forecast_builds_quickly(snap, today):

@@ -6,7 +6,7 @@
 set -euo pipefail
 repo="${1:?usage: $0 OWNER/REPO}"
 
-desc="Telegram budget bot that uses your own Google Sheet as the database: log expenses in seconds, Jalali (Persian) calendar, debts & goals, dashboards, month-end forecasts and optional Gemini coaching. Self-hosted, tiny footprint."
+desc="Private shared budgets in Telegram and Bale for one person, a couple, a family or a business. SQLite or PostgreSQL, Jalali calendar, debts & goals, charts, forecasts and optional Gemini coaching. Self-hosted."
 
 gh repo edit "$repo" \
   --description "$desc" \
@@ -18,8 +18,9 @@ gh repo edit "$repo" \
   --enable-squash-merge \
   --enable-merge-commit=false \
   --enable-rebase-merge=false \
-  --add-topic telegram-bot --add-topic budget-tracker --add-topic personal-finance --add-topic expense-tracker \
-  --add-topic google-sheets --add-topic gspread --add-topic python-telegram-bot --add-topic jalali \
+  --add-topic telegram-bot --add-topic bale-bot --add-topic budget-tracker --add-topic personal-finance \
+  --add-topic expense-tracker --add-topic family-budget --add-topic multi-tenant --add-topic postgresql \
+  --add-topic sqlite --add-topic sqlalchemy --add-topic python-telegram-bot --add-topic jalali \
   --add-topic persian --add-topic self-hosted --add-topic gemini --add-topic matplotlib \
   --add-topic budgeting --add-topic forecasting --add-topic python
 
@@ -36,7 +37,7 @@ gh api -X PUT "repos/$repo/automated-security-fixes" >/dev/null || true
 # branch protection: PRs need the CI jobs to pass (run once CI has run at least once so the names exist)
 gh api -X PUT "repos/$repo/branches/main/protection" --input - >/dev/null <<JSON || echo "note: branch protection not set (push to main first, or check permissions)"
 {
-  "required_status_checks": { "strict": true, "contexts": ["lint", "test (py3.10)", "test (py3.12)", "test (py3.13)", "docker build", "secret scan"] },
+  "required_status_checks": { "strict": true, "contexts": ["lint", "test (py3.10, SQLite + PostgreSQL)", "test (py3.12, SQLite + PostgreSQL)", "test (py3.13, SQLite + PostgreSQL)", "docker build", "secret scan"] },
   "enforce_admins": false,
   "required_pull_request_reviews": null,
   "restrictions": null,

@@ -1,13 +1,13 @@
-"""Deterministic demo data in the exact shape of Sheet.snapshot(). Used by the tests and by scripts/make_screenshots.py.
+"""Deterministic demo data in the exact shape of WorkspaceStore.snapshot(). Used by the tests and by scripts/make_screenshots.py.
 
-Categories, budgets, debts and goals come from the shipped template; the entries are generated (seeded), so nothing
+Categories, budgets, debts and goals come from the old (v3) sheet template kept as a test fixture; the entries are generated (seeded), so nothing
 here is anyone's real data."""
 import random
 from pathlib import Path
 
 import openpyxl
 
-TEMPLATE = Path(__file__).resolve().parent.parent / "template" / "DidbaanBot_Template.xlsx"
+TEMPLATE = Path(__file__).resolve().parent / "fixtures" / "DidbaanBot_Template_v3.xlsx"      # the old Google Sheet template
 TODAY = (1405, 9, 15)          # the demo "today" (Jalali)
 MONTHS = ["1405-05", "1405-06", "1405-07", "1405-08", "1405-09"]
 
