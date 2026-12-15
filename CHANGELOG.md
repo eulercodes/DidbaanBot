@@ -3,6 +3,28 @@
 All notable changes. Format based on [Keep a Changelog](https://keepachangelog.com/); versions follow
 [Semantic Versioning](https://semver.org/). The version is `VERSION` in `didbaan/config.py`.
 
+## [4.1.0] - 2026-12-14
+
+### Added
+- **Recurring entries** (`/recurring`, More > Recurring entries): monthly rent, salary, subscriptions, posted by themselves or
+  offered to the editors with Post / Skip buttons (first answer wins, repeated after 2 and 5 days). Shorter months use their last day,
+  a day that already passed starts next month, missed months are never replayed. Each posts exactly once even when two people
+  answer at the same moment. Migration `0002` adds the table.
+- **Health check**: `python -m didbaan health` (database answers and the scheduler ticked in the last 3 minutes), used by a new
+  Docker `HEALTHCHECK` and compose healthcheck.
+- **Failure alerts**: a failing job or scheduler tick messages the operators in `ADMIN_USER_IDS` (at most once an hour per place, the
+  kind of error only, never budget data). `/admin` shows the last tick and the failure count.
+
+### Changed
+- The menu card reads only the current month's entries plus one SQL total of the earlier ones (`WorkspaceStore.snapshot(since=...)`),
+  so it stays fast for budgets with tens of thousands of entries. Tests prove its numbers and balance equal the full read.
+
+### Fixed
+- **SQLite lost updates**: with SQLite (the default database) two people changing the same row at the same moment, for example both
+  paying one debt, could overwrite each other. SQLite transactions now start with `BEGIN IMMEDIATE`, so they run one after another
+  (PostgreSQL was never affected: it locks rows). A regression test hammers a debt from six threads.
+- Entries made by the new recurring job use the source value `recur`, which fits the 8-character column on PostgreSQL.
+
 ## [4.0.0] - 2026-12-11
 
 Didbaan leaves Google Sheets: the data lives in a database, anybody can sign up through the bot and get a private budget,

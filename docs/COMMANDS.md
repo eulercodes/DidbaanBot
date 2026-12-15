@@ -15,6 +15,7 @@ Role needed: **V** viewer and up, **E** editor and up, **O** owner.
 | `/forecast [month\|months\|cats\|goals\|weekday\|debts\|notes]` | V | Forecast charts, or the written notes. |
 | `/undo` | E | Take back **your own** latest entry. |
 | `/balance [amount]` | V / E | Show the balance; with an amount (E) tell the bot what you have in total. |
+| `/recurring` | V / E | Entries that repeat every month (rent, salary, subscriptions). Editors add, pause, switch mode and delete. |
 | `/sms [text]` | E | Add an entry from a bank message. A pasted message works without the command. |
 | `/bulk`, `/bulk undo` | O | Update a part of the budget from a file or pasted rows. Typed only, no button. |
 | `/export` | V | Everything in the budget as `.xlsx` and `.json`. |
@@ -28,7 +29,7 @@ Role needed: **V** viewer and up, **E** editor and up, **O** owner.
 | `/cancel` | | Stop what you are doing. |
 | `/help [topic]` | | The in-bot guide. |
 | `/whoami` | | Your id on this chat app (for `ALLOWED_USER_IDS`). |
-| `/admin` | operator | Usage counts. Only for ids in `ADMIN_USER_IDS`; never shows budget data. |
+| `/admin` | operator | Usage counts and health (last scheduler tick, job failures). Only for ids in `ADMIN_USER_IDS`; never shows budget data. |
 
 **Linking a second app.** On the first app send `/link`; it shows `/link CODE`. Open the bot on the other app (it must be new
 to the bot, with no budget of its own yet) and send that command. Both chats then show the same budgets.

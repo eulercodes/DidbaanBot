@@ -99,6 +99,8 @@ def breadcrumb(f):
         bits.append(esc(f["desc"]))
     if f.get("amount") is not None and "amount" in f:
         bits.append(f"<b>{money(f['amount'])}</b>")
+    if f.get("r_day"):
+        bits.append(f"day {f['r_day']}")
     if f.get("date"):
         bits.append(esc(f["date"]))
     return "<blockquote>" + "  |  ".join(bits) + "</blockquote>\n" if bits else ""
@@ -147,6 +149,14 @@ def confirm_html(f):
         return ("<blockquote>" + "\n".join([
             f"New bill: <b>{esc(f['b_name'])}</b>", f"Due day: {f['b_due']}",
             f"Amount: {money(f['b_amount'])}"]) + "</blockquote>")
+    if k == "add_recurring":
+        from didbaan.engine.flows import first_run_text
+        mode = "posted by itself" if f["r_mode"] == "auto" else "I ask you to confirm"
+        card = [f"Every month on day <b>{f['r_day']}</b>", f"Type: {esc(f['ttype'])}",
+                f"Category: <b>{esc(f['category'])} / {esc(f['sub'])}</b>", f"Description: {esc(f.get('desc') or '-')}",
+                f"When it is due: {mode}"]
+        return ("<blockquote>" + "\n".join(card) + "</blockquote>\n" + diff_block([amount_line(f["ttype"], f["amount"])])
+                + f"\n<i>{first_run_text(f['r_day'])}</i>")
     if k == "add_sub":
         return f"New sub-category <b>{esc(f['sub_name'])}</b> under {esc(f['category'])}."
     if k == "add_category":

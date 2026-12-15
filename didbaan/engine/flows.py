@@ -9,6 +9,7 @@ from didbaan.util import (
     esc,
     fmt,
     money,
+    occurrence,
     parse_amount,
     parse_amount0,
     parse_date,
@@ -37,12 +38,14 @@ FLOWS = {
     "add_bill": ["b_name", "b_due", "b_amount", "confirm"],
     "add_sub": ["category", "sub_name", "confirm"],
     "add_category": ["c_name", "c_sub", "c_budget", "confirm"],
+    "add_recurring": ["rtype", "category", "sub", "desc", "amount", "r_day", "r_mode", "confirm"],
 }
 LABEL = {"expense": "Add expense", "income": "Add income", "debt": "Pay a debt",
          "saving": "Save to a goal", "repeat": "Repeat an entry", "bill": "Bills",
          "budget": "Edit budget", "add_debt": "Add a debt", "add_goal": "Add a goal",
-         "add_bill": "Add a bill", "add_sub": "Add a sub-category", "add_category": "Add a category"}
-PICK_ONLY = {"category", "sub", "debt", "goal", "bill", "bill_action", "budget_cat", "confirm"}
+         "add_bill": "Add a bill", "add_sub": "Add a sub-category", "add_category": "Add a category",
+         "add_recurring": "Add a recurring entry"}
+PICK_ONLY = {"category", "sub", "debt", "goal", "bill", "bill_action", "budget_cat", "rtype", "r_mode", "confirm"}
 
 PROMPTS = {
     "amount": "Enter the amount, or tap a suggestion. Examples: 150000, 150k, 1.2m",
@@ -73,6 +76,9 @@ PROMPTS = {
     "c_name": "Name of the new category:",
     "c_sub": "Name of its first sub-category:",
     "c_budget": "Monthly budget for it (a positive number, or tap No budget):",
+    "rtype": "What kind of entry repeats every month?",
+    "r_day": "Day of the month it happens (1-31). A shorter month uses its last day.",
+    "r_mode": "What should I do on that day?",
 }
 
 # step -> (key stored in the flow, parser, message when the text is not understood)
@@ -99,6 +105,7 @@ TEXT_STEPS = {
     "c_name": ("c_name", parse_name, "Please send a name (up to 60 characters)."),
     "c_sub": ("c_sub", parse_name, "Please send a name (up to 60 characters)."),
     "c_budget": ("c_budget", parse_amount0, "Please send a number."),
+    "r_day": ("r_day", parse_day, "Please send a day between 1 and 31."),
 }
 
 
@@ -163,6 +170,12 @@ def options_for(step, f):
         return [("Nothing yet", ("zero",))]
     if step == "c_budget":
         return [("No budget", ("zero",))]
+    if step == "rtype":
+        return [("Expense (rent, subscriptions ...)", "Expense"), ("Income (salary ...)", "Income")]
+    if step == "r_day":
+        return [(f"Today's day ({today_j().day})", ("rday", today_j().day))]
+    if step == "r_mode":
+        return [("Post it by itself", "auto"), ("Ask me to confirm", "ask")]
     if step == "confirm":
         return [("Save", ("save",))]
     return []
@@ -193,6 +206,14 @@ def apply_pick(step, f, v):
             f["steps"] = base + ["confirm"]
     elif step == "budget_cat":
         f["budget"] = f["budgets"][v]
+    elif step == "rtype":
+        f["ttype"] = v
+        f.pop("category", None)
+        f.pop("sub", None)
+    elif step == "r_day":
+        f["r_day"] = v[1]
+    elif step == "r_mode":
+        f["r_mode"] = v
     elif step == "desc":
         f["desc"] = S(v[1]) if v[0] == "desc" else S(f.get("default_desc", ""))
     elif step == "amount":
@@ -293,7 +314,7 @@ class FlowError(Exception):
 def load_flow_data(store, kind, preset=None):
     f = {"kind": kind, "steps": list(FLOWS[kind]), "i": 0, "ttype": TX_KINDS.get(kind)}
     f["cats"] = store.categories()
-    if kind in TX_KINDS or kind == "repeat":
+    if kind in TX_KINDS or kind in ("repeat", "add_recurring"):
         f["hist"] = reports.history({"txs": store.tx_rows()})
     if kind in ("debt", "saving"):
         f["category"] = next((c["cat"] for c in f["cats"] if c["type"] == f["ttype"]), None)
@@ -318,6 +339,16 @@ def load_flow_data(store, kind, preset=None):
         f.update(ttype=preset["type"], category=preset["cat"], sub=preset["sub"],
                  desc=S(preset["desc"]), suggest=preset["amount"])
     return f
+
+
+def first_run_text(day):
+    """When a recurring entry that starts now will first happen."""
+    t = today_j()
+    this = occurrence(t.year, t.month, day)
+    if this >= t:
+        return f"The first one is on {fmt(this)}."
+    y, m = (t.year, t.month + 1) if t.month < 12 else (t.year + 1, 1)
+    return f"This month's day has passed, so the first one is on {fmt(occurrence(y, m, day))}."
 
 
 def _extra_line(e):
@@ -366,6 +397,11 @@ def commit_flow(store, f, uid, who, shared):
     if k == "add_bill":
         store.add_bill(f["b_name"], f["b_due"], f["b_amount"])
         return f"Bill <b>{esc(f['b_name'])}</b> added."
+    if k == "add_recurring":
+        r = store.add_recurring(f["ttype"], f["category"], f["sub"], str(f.get("desc") or ""), f["amount"], f["r_day"],
+                                f["r_mode"], by=uid, today=today_j())
+        return (f"Recurring entry saved: <b>{esc(r['sub'])}</b> {money(r['amount'])} on day {r['day']} of every month. "
+                f"{first_run_text(r['day'])}\nManage it under More > Recurring entries.")
     if k == "add_sub":
         color = store.add_sub(f["category"], f["sub_name"])
         return (f"Sub-category <b>{esc(f['sub_name'])}</b> added under {esc(f['category'])} "

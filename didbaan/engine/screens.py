@@ -36,9 +36,9 @@ WIDTH_PRESETS = [("Compact", 20), ("Standard", 28), ("Wide", 36), ("Maximum", 44
 
 # -- the menu card -----------------------------------------------------------------------------------------------------
 def build_status(store, title):
-    snap = store.snapshot(light=True)
     today = today_j()
     month = fmt(today)[:7]
+    snap = store.snapshot(light=True, since=month)          # only this month's entries: the card must be quick
     return views.status_html(today, reports.month_summary(snap, month), reports.safe_to_spend(snap, today),
                              title=trunc(title, 28))
 

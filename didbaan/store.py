@@ -14,15 +14,16 @@ import math
 import re
 from datetime import date, datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from didbaan import templates
 from didbaan.db import Database
-from didbaan.models import Bill, Budget, Category, Debt, Goal, Transaction, User, Workspace
-from didbaan.util import distinct_color, fmt, g2j, j2g, near_color, parse_due
+from didbaan.models import Bill, Budget, Category, Debt, Goal, Recurring, Transaction, User, Workspace
+from didbaan.util import distinct_color, fmt, g2j, j2g, near_color, occurrence, parse_due
 
 MAX_AMOUNT = 1e15
+MAX_RECURRING = 60
 TTYPES = ("Income", "Expense", "Debt", "Savings")
 
 
@@ -187,12 +188,14 @@ class WorkspaceStore:
         with self.db.session() as s:
             return self._tx_rows(s)
 
-    def _tx_rows(self, s: Session):
+    def _tx_rows(self, s: Session, start=None):
         lookup = self._type_lookup(s)
         names = {u.id: u.name for u in s.scalars(select(User).where(
             User.id.in_(select(Transaction.created_by).where(Transaction.workspace_id == self.wid).distinct())))}
-        q = (select(Transaction).where(Transaction.workspace_id == self.wid, Transaction.deleted_at.is_(None))
-             .order_by(Transaction.date, Transaction.id))
+        q = select(Transaction).where(Transaction.workspace_id == self.wid, Transaction.deleted_at.is_(None))
+        if start is not None:
+            q = q.where(Transaction.date >= start)
+        q = q.order_by(Transaction.date, Transaction.id)
         return [{"row": t.id, "date": g2j(t.date), "cat": t.cat, "sub": t.sub, "desc": t.description or "",
                  "amount": float(t.amount), "type": self._type_of(lookup, t.cat, t.sub, t.ttype),
                  "by": names.get(t.created_by, "")} for t in s.scalars(q)]
@@ -371,15 +374,107 @@ class WorkspaceStore:
             b.amount = v if cat == "Income" else -v
             b.auto = None
 
+    # -- recurring entries ---------------------------------------------------------------------------------------------
+    @staticmethod
+    def _recurring_dict(r: Recurring):
+        return {"row": r.id, "type": r.ttype, "cat": r.cat, "sub": r.sub, "desc": r.description or "",
+                "amount": float(r.amount), "day": r.day, "mode": r.mode, "active": bool(r.active),
+                "last": r.last_month or "", "by": r.created_by}
+
+    def recurring(self):
+        with self.db.session() as s:
+            rows = s.scalars(select(Recurring).where(Recurring.workspace_id == self.wid).order_by(Recurring.day, Recurring.id))
+            return [self._recurring_dict(r) for r in rows]
+
+    def add_recurring(self, ttype, cat, sub, desc, amount, day, mode, by=None, today=None):
+        """Starts a monthly entry. When its day has already passed this month, the first posting is next month."""
+        if ttype not in ("Expense", "Income"):
+            raise StoreError("A recurring entry is an expense or an income.")
+        if mode not in ("auto", "ask"):
+            raise StoreError("Unknown mode.")
+        if not isinstance(day, int) or not 1 <= day <= 31:
+            raise StoreError("The day must be between 1 and 31.")
+        amount = abs(money_value(amount))
+        if amount == 0:
+            raise StoreError("The amount cannot be zero.")
+        with self.db.session() as s:
+            if s.scalar(select(func.count()).select_from(Recurring).where(Recurring.workspace_id == self.wid)) >= MAX_RECURRING:
+                raise StoreError(f"A budget can hold {MAX_RECURRING} recurring entries.")
+            if not any(c.cat == cat and c.sub == sub for c in self._categories(s)):
+                raise StoreError("That category no longer exists.")
+            last = None
+            if today is not None and occurrence(today.year, today.month, day) < today:
+                last = f"{today.year:04d}-{today.month:02d}"
+            r = Recurring(workspace_id=self.wid, ttype=ttype, cat=cat, sub=sub, description=(desc or "")[:500],
+                          amount=amount, day=day, mode=mode, active=True, last_month=last, created_by=by)
+            s.add(r)
+            s.flush()
+            return self._recurring_dict(r)
+
+    def _recurring_row(self, s, rid) -> Recurring:
+        r = s.get(Recurring, rid)
+        if r is None or r.workspace_id != self.wid:
+            raise StoreError("That recurring entry no longer exists.")
+        return r
+
+    def update_recurring(self, rid, active=None, mode=None):
+        with self.db.session() as s:
+            r = self._recurring_row(s, rid)
+            if active is not None:
+                r.active = bool(active)
+            if mode is not None:
+                if mode not in ("auto", "ask"):
+                    raise StoreError("Unknown mode.")
+                r.mode = mode
+            return self._recurring_dict(r)
+
+    def delete_recurring(self, rid):
+        with self.db.session() as s:
+            s.delete(self._recurring_row(s, rid))
+
+    def due_recurring(self, today):
+        """Active recurring entries whose day has come this (Jalali) month and that were not handled yet."""
+        month = f"{today.year:04d}-{today.month:02d}"
+        return [r for r in self.recurring()
+                if r["active"] and r["last"] != month and occurrence(today.year, today.month, r["day"]) <= today]
+
+    def settle_recurring(self, rid, month, post, by=None, auto=False):
+        """Posts (or just skips) one recurring entry for `month`, exactly once: a second call for the same month
+        returns None. Returns the saved entry's id and amount when it posted."""
+        with self.db.session() as s:
+            r = s.scalars(select(Recurring).where(Recurring.id == rid, Recurring.workspace_id == self.wid)
+                          .with_for_update()).first()
+            if r is None or r.last_month == month:
+                return None
+            r.last_month = month
+            if not post:
+                return {"id": None, "skipped": True}
+            y, m = int(month[:4]), int(month[5:7])
+            d = to_date(fmt(occurrence(y, m, r.day)))
+            amount = float(r.amount) if r.ttype == "Income" else -float(r.amount)
+            tx = Transaction(workspace_id=self.wid, date=d, cat=r.cat, sub=r.sub, description=r.description or "",
+                             amount=amount, ttype=r.ttype, created_by=by if by is not None else r.created_by,
+                             source="recur")                  # the column holds 8 characters
+            s.add(tx)
+            s.flush()
+            return {"id": tx.id, "amount": amount, "cat": r.cat, "sub": r.sub, "desc": r.description or "",
+                    "date": fmt(occurrence(y, m, r.day)), "auto": auto, "skipped": False}
+
     # -- everything the reports need ---------------------------------------------------------------------------------
-    def snapshot(self, light=False):
-        """Everything the reports need. `light` skips debts, goals and bills. One consistent read."""
+    def snapshot(self, light=False, since=None):
+        """Everything the reports need. `light` skips debts, goals and bills. One consistent read.
+        `since` ('1405-09') reads only the entries from that Jalali month on and adds `carry`, the total of everything
+        before it, so the balance still comes out right: enough for one month's numbers, much faster for a big budget."""
         with self.db.session() as s:
             w = s.get(Workspace, self.wid)
+            start = to_date(f"{since}-01") if since else None
             snap = {"cats": [{"row": c.id, "cat": c.cat, "sub": c.sub, "color": c.color, "type": c.ttype}
                              for c in self._categories(s)],
-                    "txs": self._tx_rows(s), "budgets": self._budgets(s), "debts": [], "goals": [], "bills": [],
+                    "txs": self._tx_rows(s, start), "budgets": self._budgets(s), "debts": [], "goals": [], "bills": [],
                     "opening": w.opening if w else None}
+            if start is not None:
+                snap["carry"] = float(s.scalar(select(func.coalesce(func.sum(Transaction.amount), 0.0)).where(
+                    Transaction.workspace_id == self.wid, Transaction.deleted_at.is_(None), Transaction.date < start)))
             if not light:
                 snap.update(debts=self._debts(s), goals=self._goals(s), bills=self._bills(s))
             return snap

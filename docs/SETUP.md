@@ -35,6 +35,7 @@ account - reminders, linked apps, delete account
 export - all your data as a file
 link - use your account on a second chat app
 sms - add an entry from a bank message
+recurring - entries that repeat every month
 check - look for problems in the data
 help - the guide
 cancel - stop what you are doing

@@ -36,12 +36,20 @@ def make_engine(url: str | None = None) -> Engine:
     if u.get_backend_name() == "sqlite":
         @event.listens_for(eng, "connect")
         def _pragmas(dbapi, _):          # foreign keys are off by default in SQLite; WAL lets readers and a writer coexist
+            dbapi.isolation_level = None                 # we send BEGIN ourselves (see below)
             cur = dbapi.cursor()
             cur.execute("PRAGMA foreign_keys=ON")
             if u.database and u.database != ":memory:":
                 cur.execute("PRAGMA journal_mode=WAL")
             cur.execute("PRAGMA synchronous=NORMAL")
             cur.close()
+
+        @event.listens_for(eng, "begin")
+        def _begin_immediate(conn):
+            # SQLite has no row locks, so "read a row, then change it" (a debt balance, a recurring entry, the last place of
+            # an invite) could interleave between two people. BEGIN IMMEDIATE takes the write lock at the start, which
+            # makes every transaction run one after another. (PostgreSQL does this with row locks instead.)
+            conn.exec_driver_sql("BEGIN IMMEDIATE")
     return eng
 
 

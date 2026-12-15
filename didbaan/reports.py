@@ -28,7 +28,8 @@ def balance_at(snap, month_or_none=None, opening=None):
     op = snap.get("opening") if opening is None else opening
     if op is None:
         return None
-    return op + sum(t["amount"] for t in snap["txs"] if month_or_none is None or t["date"][:7] <= month_or_none)
+    return op + snap.get("carry", 0.0) + sum(t["amount"] for t in snap["txs"]
+                                            if month_or_none is None or t["date"][:7] <= month_or_none)
 
 
 def month_summary(snap, month):

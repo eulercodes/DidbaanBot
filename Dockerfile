@@ -24,5 +24,8 @@ RUN useradd --system --uid 10001 --no-create-home didbaan && mkdir /data && chow
 USER didbaan
 VOLUME /data
 
+# alive = the database answers and the scheduler ticked within the last 3 minutes
+HEALTHCHECK --interval=60s --timeout=15s --start-period=120s --retries=3 CMD ["python", "-m", "didbaan", "health"]
+
 # the schema is created / upgraded automatically at start
 CMD ["python", "-m", "didbaan"]

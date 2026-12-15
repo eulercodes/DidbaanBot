@@ -55,8 +55,9 @@ async def serve(db: Database | None = None, adapters_factory=build_adapters, tic
         while not stop.is_set():
             try:
                 await sched.tick()
-            except Exception:
+            except Exception as e:
                 log.exception("scheduler tick failed")
+                await sched.failed("the scheduler", e)
             try:
                 await asyncio.wait_for(stop.wait(), timeout=tick_seconds)
             except asyncio.TimeoutError:

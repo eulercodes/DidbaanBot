@@ -211,8 +211,29 @@ class Transaction(Base):
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    source: Mapped[str] = mapped_column(String(8), default="bot")              # bot | sms | import | bulk
+    source: Mapped[str] = mapped_column(String(8), default="bot")              # bot | sms | import | bulk | recur
     side: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)   # the debt or goal balance this entry moved
+
+
+class Recurring(Base):
+    """An entry that happens every month (rent, salary, a subscription). `day` is the Jalali day of the month (a shorter
+    month uses its last day). `mode` "auto" posts it by itself, "ask" asks the budget's editors to confirm. `last_month`
+    ('1405-09') is the month it was last posted or skipped, which is what keeps it from being posted twice."""
+    __tablename__ = "recurring"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    workspace_id: Mapped[int] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"), index=True)
+    ttype: Mapped[str] = mapped_column(String(8), default="Expense")           # Expense | Income
+    cat: Mapped[str] = mapped_column(String(80))
+    sub: Mapped[str] = mapped_column(String(80))
+    description: Mapped[str] = mapped_column(String(500), default="")
+    amount: Mapped[float] = mapped_column(Float)                              # positive; the type gives the sign
+    day: Mapped[int] = mapped_column(Integer)
+    mode: Mapped[str] = mapped_column(String(8), default="ask")
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    last_month: Mapped[str | None] = mapped_column(String(7), nullable=True)
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class Session(Base):

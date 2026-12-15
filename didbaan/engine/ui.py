@@ -20,6 +20,7 @@ MORE = [
     [("Add a debt", "act:add_debt"), ("Add a goal", "act:add_goal")],
     [("Add a bill", "act:add_bill"), ("Add a sub-category", "act:add_sub")],
     [("Add a category", "act:add_category"), ("Edit budget", "act:budget")],
+    [("Recurring entries", "rc")],
     [("Undo last entry", "act:undo"), ("Search entries", "act:find")],
     [("Budgets and sharing", "ws"), ("My account", "acct")],
     [("Message width", "act:width")],

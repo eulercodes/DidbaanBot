@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -101,9 +102,31 @@ class Scheduler:
         for w in await self._workspaces():
             try:
                 await self._workspace_tick(w, now)
-            except Exception:
+            except Exception as e:
                 log.exception("jobs for workspace %s failed", w["id"])
+                await self.failed(f"jobs of budget #{w['id']}", e)
         await self.refresh_menus()
+        await asyncio.to_thread(self.eng.acc.kv_update, "health", lambda v: {**v, "beat": time.time()}, {})
+
+    async def failed(self, where, exc):
+        """Count a failure and tell the operator (at most once an hour per place). Only the kind of error and where it
+        happened are sent: never a message that could hold budget data. The details are in the log."""
+        info = f"{type(exc).__name__} in {where}"
+
+        def note(v):
+            return {**v, "failures": int(v.get("failures", 0)) + 1, "last_error": info, "last_error_at": time.time()}
+        try:
+            await asyncio.to_thread(self.eng.acc.kv_update, "health", note, {})
+            if not config.ADMINS:
+                return
+            if not await asyncio.to_thread(self.eng.acc.rate_hit, f"alert:{where}", 1, 3600):
+                return
+            for admin in config.ADMINS:
+                ident = await asyncio.to_thread(self.eng.acc.find_identity, "telegram", str(admin))
+                if ident:
+                    await self._safe_deliver(ident, [Send(f"<b>Didbaan problem:</b> {esc(info)}. See the server log.")])
+        except Exception:
+            log.exception("could not record or report a failure")
 
     async def _workspace_tick(self, w, now=None):
         tz = ZoneInfo(w["timezone"]) if w["timezone"] else config.TZ
@@ -122,6 +145,9 @@ class Scheduler:
             if last is not None:
                 await asyncio.to_thread(store.reset_bills)
         hour = local.hour
+        if hour >= config.REMINDER_HOUR and jobs.get("recurring") != fmt(today):      # any time later today if we were down
+            if await self._claim(store, "recurring", fmt(today)):
+                await self.recurring(w, store, today)
         if hour == config.REMINDER_HOUR and jobs.get("reminders") != fmt(today):
             if await self._claim(store, "reminders", fmt(today)):
                 await self.reminders(w, store, today)
@@ -166,6 +192,39 @@ class Scheduler:
                 actions.append(Photo(png, caption[:1000], kb) if png else Send(caption, kb))
             if actions:
                 await self._safe_deliver(r["identity"], actions)
+
+    async def recurring(self, w, store, today):
+        """Recurring entries whose day has come: post the automatic ones, ask the editors about the others."""
+        due = await asyncio.to_thread(store.due_recurring, today)
+        if not due:
+            return
+        month = fmt(today)[:7]
+        recips = await asyncio.to_thread(self.eng.acc.recipients, w["id"], "reminders")
+        editors = [r for r in recips if await self._can_write(w, r)]
+        state = await asyncio.to_thread(store.state)
+        asked = dict(state.get("rc_asked") or {})
+        for item in due:
+            label = f"{money(item['amount'])}  {esc(item['desc'] or item['sub'])}  ({esc(item['cat'])} / {esc(item['sub'])})"
+            if item["mode"] == "auto":
+                res = await asyncio.to_thread(store.settle_recurring, item["row"], month, True, None, True)
+                if res and not res["skipped"]:
+                    self.eng.forget_status(w["id"])
+                    sign = "+" if res["amount"] > 0 else "-"
+                    for r in recips:
+                        await self._safe_deliver(r["identity"], [Send(
+                            f"<b>Posted automatically:</b> {sign}{label}\n<code>{res['date']}</code>. "
+                            "Wrong? History deletes it; More > Recurring entries pauses it.")])
+                continue
+            due_day = occurrence(today.year, today.month, item["day"])
+            late = (today - due_day).days
+            if asked.get(str(item["row"])) == month and late not in (2, 5):
+                continue                                         # already asked this month; repeat only after 2 and 5 days
+            asked[str(item["row"])] = month
+            kb = ui.markup([[("Post it", f"rc:post:{item['row']}", "success"), ("Skip this month", f"rc:skip:{item['row']}")]])
+            for r in editors:
+                await self._safe_deliver(r["identity"], [Send(
+                    f"<b>Recurring entry due:</b> {label}\nDay {item['day']} of the month. Post it now?", kb)])
+        await asyncio.to_thread(store.update_state, lambda st: st.__setitem__("rc_asked", asked))
 
     async def nudge(self, w, store, today):
         recips = await asyncio.to_thread(self.eng.acc.recipients, w["id"], "nudge")

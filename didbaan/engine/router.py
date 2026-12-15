@@ -5,7 +5,7 @@ import logging
 import re
 
 from didbaan import charts, config, helpdoc, smsparse, views
-from didbaan.engine import ai_screens, bulkrun, flowrun, screens, ui, workspaces
+from didbaan.engine import ai_screens, bulkrun, flowrun, recurring, screens, ui, workspaces
 from didbaan.engine.flows import PICK_ONLY, go_back, prompt_html
 from didbaan.engine.ui import flow_markup, markup
 from didbaan.util import esc
@@ -15,7 +15,7 @@ log = logging.getLogger("didbaan.router")
 # Every command the bot answers (the Telegram adapter registers these; the help guide must mention each).
 COMMANDS = ("start", "menu", "cancel", "help", "whoami", "summary", "dashboard", "debts", "history", "undo", "find",
             "insights", "forecast", "balance", "width", "sms", "bulk", "budgets", "new", "join", "link", "account",
-            "export", "check", "admin")
+            "export", "check", "recurring", "admin")
 
 # Commands a person can use before they have a budget.
 NO_BUDGET_OK = {"start", "menu", "join", "link", "help", "whoami", "new", "cancel", "account", "admin"}
@@ -96,6 +96,8 @@ async def on_command(c):
         await bulkrun.cmd_bulk(c, args)
     elif cmd in ("budgets", "workspace", "share", "invite"):
         await workspaces.show_ws(c)
+    elif cmd == "recurring":
+        await recurring.show_list(c)
     elif cmd == "new":
         workspaces.onboarding_start(c, add=c.ws is not None)
     elif cmd == "join":
@@ -143,10 +145,16 @@ async def cmd_admin(c):
     if c.inc.platform != "telegram" or not c.inc.user.isdigit() or int(c.inc.user) not in config.ADMINS:
         c.show("That command is for the person who runs the bot.", markup([[("Menu", "menu")]]))
         return
+    import time
     st = await c.run(c.acc.stats)
+    health = await c.run(c.acc.kv_get, "health", {}) or {}
+    beat = health.get("beat")
+    alive = f"{time.time() - beat:.0f}s ago" if beat else "never"
+    err = health.get("last_error")
     c.show(f"<b>Usage</b> (counts only, never budget data)\nPeople: {st['users']}\nChat accounts: {st['identities']}\n"
-           f"Budgets: {st['workspaces']}\nEntries: {st['entries']}\nSign-up: {config.SIGNUP_MODE}",
-           markup([[("Menu", "menu")]]))
+           f"Budgets: {st['workspaces']}\nEntries: {st['entries']}\nSign-up: {config.SIGNUP_MODE}\n\n"
+           f"<b>Health</b>\nScheduler last ticked: {alive}\nJob failures so far: {health.get('failures', 0)}"
+           + (f"\nLast: {esc(err)}" if err else ""), markup([[("Menu", "menu")]]))
 
 
 # -- buttons ----------------------------------------------------------------------------------------------------------------
@@ -178,6 +186,8 @@ async def on_callback(c):
         await on_account(c, data[5:])
     elif data.startswith("bk:"):
         await bulkrun.handle(c, data)
+    elif data == "rc" or data.startswith("rc:"):
+        await recurring.handle(c, data)
     else:
         await on_budget_callback(c, data)
 

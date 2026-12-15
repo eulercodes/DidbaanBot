@@ -46,6 +46,7 @@ adapters over the same core.
 * **Month at a glance**: income, expenses, debt, savings, net, **carried-over balance**, budget used per category,
   *safe to spend per day*, with charts in your own category colours.
 * **Forecast**: projected month-end, the next months, category and goal forecasts, weekday pattern, debts at today's pace.
+* **Recurring entries**: rent, salary and subscriptions that post themselves each month, or ask the editors to confirm.
 * **Debts, goals and bills** with due-day reminders. A debt budget that follows your unpaid debts' minimum payments.
 * **Coaching** (optional, Gemini): weekly and monthly reviews that spot what totals hide. The bot computes every number; Gemini only
   phrases it, and **only for budgets whose owner switched it on**. Works fully without a key.

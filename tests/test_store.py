@@ -230,3 +230,24 @@ def test_payments_in_month_for_reminders(ws):
     st.add_entry("1405-09-05", "Debt", "Personal Loan Payment", "", -100, by=uid, debt=(st.debts()[0], 100))
     assert st.debts_paid_in("1405-09") == {"Loan"}
     assert st.debts_paid_in("1405-08") == set()
+
+
+def test_concurrent_debt_payments_never_lose_an_update(ws):
+    """Regression: on SQLite two people paying the same debt at once could both read the old balance."""
+    import threading
+    st, uid, _ = ws
+    st.add_debt("Loan", 10_000, 10_000, 1, 0, None)
+    errors = []
+
+    def pay():
+        try:
+            for _ in range(5):
+                st.add_entry("1405-09-15", "Debt", "Personal Loan Payment", "", -100, by=uid, debt=(st.debts()[0], 100))
+        except Exception as e:                       # noqa: BLE001
+            errors.append(e)
+    ts = [threading.Thread(target=pay) for _ in range(6)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    assert not errors
+    assert st.debts()[0]["current"] == 10_000 - 6 * 5 * 100
+    assert len(st.tx_rows()) == 30

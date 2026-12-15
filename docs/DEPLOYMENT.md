@@ -112,6 +112,13 @@ password in `docker-compose.yml` to match, and run `docker compose --profile pos
 
 ## Monitoring and signing up
 
+* **Health check**: `python -m didbaan health` exits `0` when the database answers and the scheduler ticked in the last 3 minutes
+  (`--max-age` changes that). The Docker image and the compose file already use it, so `docker ps` shows `healthy` / `unhealthy`.
+  For systemd, run it from any monitor (cron, Uptime Kuma's command check, ...).
+* **Failure alerts**: when a job (reminders, recurring entries, reviews, ...) or the scheduler fails, every id in `ADMIN_USER_IDS` gets a
+  Telegram message, at most once an hour per place. It names the kind of error only, never budget data; the details are in the log.
+  `/admin` shows the last tick and the failure count.
+
 * `systemctl status didbaan-bot` and `journalctl -u didbaan-bot --since today`.
 * `/admin` (for ids in `ADMIN_USER_IDS`) shows counts of people, budgets and entries, never budget contents.
 * The bot restarts itself after a crash (`Restart=always`). A log line such as `404 Not Found` from

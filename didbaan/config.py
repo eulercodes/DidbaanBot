@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-VERSION = "4.0.0"
+VERSION = "4.1.0"
 
 # -- storage -----------------------------------------------------------------------------------------------
 # SQLite file by default; PostgreSQL for several users: postgresql+psycopg://user:pass@host/dbname

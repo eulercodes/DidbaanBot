@@ -51,6 +51,31 @@ def cmd_import(args):
     return run_import(args)
 
 
+def cmd_health(args):
+    """Exit 0 when the database answers and the scheduler ticked recently (for Docker / monitoring)."""
+    import time
+
+    from didbaan.accounts import Accounts
+    from didbaan.db import Database
+    try:
+        db = Database()
+        if not db.ping():
+            raise RuntimeError("no answer")
+        beat = (Accounts(db).kv_get("health") or {}).get("beat")
+    except Exception as e:
+        print(f"unhealthy: database: {type(e).__name__}")
+        return 1
+    if beat is None:
+        print("unhealthy: the scheduler has not ticked yet")
+        return 1
+    age = time.time() - float(beat)
+    if age > args.max_age:
+        print(f"unhealthy: the scheduler last ticked {age:.0f}s ago")
+        return 1
+    print(f"ok: database up, scheduler ticked {age:.0f}s ago")
+    return 0
+
+
 def cmd_doctor(args):
     from didbaan.db import Database
     problems = []
@@ -98,6 +123,9 @@ def main(argv=None):
     i.add_argument("--dry-run", action="store_true", help="read and count everything, write nothing")
     i.set_defaults(fn=cmd_import)
     sub.add_parser("doctor", help="check the configuration").set_defaults(fn=cmd_doctor)
+    h = sub.add_parser("health", help="exit 0 if the bot is alive: database up and scheduler ticking (for Docker)")
+    h.add_argument("--max-age", type=int, default=180, help="seconds since the last scheduler tick that still count as alive")
+    h.set_defaults(fn=cmd_health)
     args = p.parse_args(argv)
     setup_logging(args.verbose)
     if not getattr(args, "fn", None):

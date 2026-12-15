@@ -103,6 +103,9 @@ Pick a bill, then either <b>Mark as paid</b> or <b>Mark as paid and log the expe
 <b>Adding new ones</b>
 More, then <b>Add a debt</b>, <b>Add a goal</b> or <b>Add a bill</b>. I ask for each detail in turn. Give debts and bills a <b>due day</b> (1 to 31) to get reminders; new items join the totals and charts by themselves.
 
+<b>Recurring entries</b>
+More, then <b>Recurring entries</b> (or /recurring): rent, salary, subscriptions that happen every month. Pick the kind, category, note, amount and the <b>day of the month</b> (a shorter month uses its last day), then choose what happens on that day: <b>Post it by itself</b>, or <b>Ask me to confirm</b> (every editor gets a message with Post it and Skip this month; whoever answers first decides). Each one can be paused, switched between the two modes or deleted from its own screen. If the day has already passed when you create one, the first posting is next month. Months that were missed are never replayed.
+
 <b>Undo</b>
 A debt payment or goal deposit is reversed by <b>Undo last entry</b>, which also restores the balance."""
 
@@ -228,6 +231,7 @@ def _commands():
 /insights  reviews panel, or <code>/insights month</code>, <code>/insights all</code>
 /forecast  forecast charts, or <code>/forecast notes</code>
 /sms  how to add an entry from a bank message
+/recurring  entries that repeat every month
 /budgets  your budgets, members and invitations
 /new  start another budget
 /join  join a budget with an invite code, for example <code>/join ABCD-EFGH</code>

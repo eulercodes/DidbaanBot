@@ -158,6 +158,20 @@ Each Gemini feature has its own daily cap (`INSIGHTS_MAX_CALLS_PER_DAY`, `SMS_MA
 `BULK_AI_MAX_CALLS_PER_DAY`, `FORECAST_MAX_CALLS_PER_DAY`). When a cap is reached, or Google reports no quota,
 the bot sends the built-in version and says why.
 
+## Recurring entries
+
+*More > Recurring entries* (or `/recurring`) holds what happens every month: rent, salary, a subscription. Creating one is the
+usual form (kind, category, note, amount) plus the **day of the month** and what to do on that day:
+
+* **Post it by itself**: the entry is added on its day (at the reminder hour) and every member is told; History deletes it if it
+  was wrong. Posted entries are marked as automatic, so `/undo` does not take them back.
+* **Ask me to confirm**: every editor and owner gets a message with *Post it* and *Skip this month*. The first answer decides; the
+  others see that it is handled. If nobody answers, the question is repeated two and five days later.
+
+A shorter month uses its last day (day 31 means the 30th or the 29th). If a day has already passed when you create the entry, the first
+one is next month. A month that was missed entirely (for example the bot was off) is not replayed. Each entry can be paused, switched between
+the two modes, or deleted (entries it already posted stay). Viewers can look at the list but not change it.
+
 ## Where things are stored
 
 * **Entries** are rows of the database with a real date, in whatever order you add them; every screen sorts by date.

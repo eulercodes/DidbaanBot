@@ -21,6 +21,12 @@ services:
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-m", "didbaan", "health"]
+      interval: 60s
+      timeout: 15s
+      start_period: 120s
+      retries: 3
     logging:
       driver: json-file
       options:
