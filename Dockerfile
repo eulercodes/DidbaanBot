@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM python:3.13-slim
+FROM python:3.15-slim
 
 LABEL org.opencontainers.image.title="Didbaan" \
       org.opencontainers.image.description="Private shared budgets for people, couples, families and businesses, in Telegram and Bale" \
